@@ -1,0 +1,44 @@
+# Policy OT P1-P7 (Passo 15) - regole scritte da me
+# Indirizzi Modbus in Suricata = indirizzo nel pacchetto + 1 (calibrazione, Passo 16b)
+
+# P1 - solo l'HMI parla Modbus con il PLC
+alert tcp !10.10.10.10 any -> 10.10.10.130 502 (msg:"OT-POLICY P1 richiesta Modbus da master non autorizzato"; flow:to_server,established; dsize:>0; classtype:policy-violation; sid:1000101; rev:1;)
+
+# P2 - function code ammessi solo 1, 3, 6
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 2 non ammesso"; flow:to_server,established; modbus: function 2; classtype:policy-violation; sid:1000202; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 4 non ammesso"; flow:to_server,established; modbus: function 4; classtype:policy-violation; sid:1000204; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 5 non ammesso"; flow:to_server,established; modbus: function 5; classtype:policy-violation; sid:1000205; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 7 non ammesso"; flow:to_server,established; modbus: function 7; classtype:policy-violation; sid:1000207; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 8 non ammesso"; flow:to_server,established; modbus: function 8; classtype:policy-violation; sid:1000208; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 11 non ammesso"; flow:to_server,established; modbus: function 11; classtype:policy-violation; sid:1000211; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 12 non ammesso"; flow:to_server,established; modbus: function 12; classtype:policy-violation; sid:1000212; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 15 non ammesso"; flow:to_server,established; modbus: function 15; classtype:policy-violation; sid:1000215; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 16 non ammesso"; flow:to_server,established; modbus: function 16; classtype:policy-violation; sid:1000216; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 17 non ammesso"; flow:to_server,established; modbus: function 17; classtype:policy-violation; sid:1000217; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 20 non ammesso"; flow:to_server,established; modbus: function 20; classtype:policy-violation; sid:1000220; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 21 non ammesso"; flow:to_server,established; modbus: function 21; classtype:policy-violation; sid:1000221; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 22 non ammesso"; flow:to_server,established; modbus: function 22; classtype:policy-violation; sid:1000222; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 23 non ammesso"; flow:to_server,established; modbus: function 23; classtype:policy-violation; sid:1000223; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 24 non ammesso"; flow:to_server,established; modbus: function 24; classtype:policy-violation; sid:1000224; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code 43 non ammesso"; flow:to_server,established; modbus: function 43; classtype:policy-violation; sid:1000243; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P2 function code non pubblico"; flow:to_server,established; modbus: function !public; classtype:policy-violation; sid:1000299; rev:1;)
+
+# P3 - coil 2 e 3 mai scritti (indirizzi 3 e 4)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P3 scrittura coil maint_mode"; flow:to_server,established; modbus: access write coils, address 3; classtype:policy-violation; sid:1000301; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P3 scrittura coil manual_pump"; flow:to_server,established; modbus: access write coils, address 4; classtype:policy-violation; sid:1000302; rev:1;)
+
+# P4 - registro 0 e coil 0 e 4 mai scritti (indirizzi 1, 1 e 5)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P4 scrittura registro level"; flow:to_server,established; modbus: access write holding, address 1; classtype:policy-violation; sid:1000401; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P4 scrittura coil pump"; flow:to_server,established; modbus: access write coils, address 1; classtype:policy-violation; sid:1000402; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P4 scrittura coil overflow"; flow:to_server,established; modbus: access write coils, address 5; classtype:policy-violation; sid:1000403; rev:1;)
+
+# P5 - setpoint (indirizzo 2) solo tra 400 e 700
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P5 setpoint sotto 400"; flow:to_server,established; modbus: access write holding, address 2, value <400; classtype:policy-violation; sid:1000501; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P5 setpoint sopra 700"; flow:to_server,established; modbus: access write holding, address 2, value >700; classtype:policy-violation; sid:1000502; rev:1;)
+
+# P6 - letture fuori mappa (coil oltre l'indirizzo 5, registri oltre il 2)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P6 lettura coil fuori mappa"; flow:to_server,established; modbus: access read coils, address >5; classtype:policy-violation; sid:1000601; rev:1;)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P6 lettura registri fuori mappa"; flow:to_server,established; modbus: access read holding, address >2; classtype:policy-violation; sid:1000602; rev:1;)
+
+# P7 - 2 o piu' scritture verso il PLC in 10 secondi (count 1 = allarme dalla seconda, Passo 16b)
+alert modbus any any -> 10.10.10.130 502 (msg:"OT-POLICY P7 frequenza di scrittura anomala"; flow:to_server,established; modbus: access write; detection_filter: track by_dst, count 1, seconds 10; classtype:policy-violation; sid:1000701; rev:1;)
