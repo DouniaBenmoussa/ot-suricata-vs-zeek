@@ -1,54 +1,56 @@
 # Suricata: from IDS to IPS
 
-By default Suricata runs as an **IDS** on the gateway, reading traffic passively with the frozen config (`/etc/suricata/suricata.yaml`) and the frozen rules (`ot-policy.rules` + the public ruleset). It only *alerts*, it doesn't touch the packets.
+By default Suricata runs as an **IDS** on the gateway, with the frozen config (`/etc/suricata/suricata.yaml`) and the frozen rules (`ot-policy.rules` + the public ruleset). It only raises alerts and doesn't touch the packets.
 
-To make it an **IPS** (actually block the malicious command) three things are needed.
+To run it as an **IPS** I used a second set of rules, a second config file and two iptables rules.
 
 ## 1. Rules in `drop` mode
 
-The frozen `ot-policy.rules` is left untouched. A separate copy turn the action from `alert` to `drop`, exept P7 (sid `1000701`), which stays `alert`:
+The frozen `ot-policy.rules` is not modified, a copy changes the action from `alert` to `drop` for every rule except P7 (sid `1000701`):
 
 ```bash
 cp ot-policy.rules ot-policy-ips.rules
 sed -i '/sid:1000701/!s/^alert/drop/' ot-policy-ips.rules    # 27 drop + P7 alert
 ```
-P7 stays in alert on purpose: it can fire on a legitimate HMI write when it coincides with an attack, so dropping it would risk blocking a valid setpoint.
+
+P7 stays in alert because it counts all writes to the PLC in 10 seconds, whoever sends them. If the HMI changes the setpoint right after an attack, P7 fires on that change too, and in drop mode Suricata would block it.
 
 ## 2. Config with inline stream
 
-The IPS needs the TCP stream engine in inline mode. A dedicated copy of the frozen `suricata-ips.yaml`, differs from `suricata.yaml` in **one line only**:
+`suricata-ips.yaml` is a copy of the frozen `suricata.yaml` with one line changed:
 
 ```yaml
 stream:
-  inline:yes    # frozen config has: inline: auto
+  inline: yes    # frozen config: auto
 ```
 
-## 3. Divert the traffic to Suricata (NFQUEUE)
+## 3. Send the traffic to Suricata (NFQUEUE)
 
-Suricata is started on queue 0, and `iptables` sends the PLC's Modbus traffic to that queue in the `FORWARD` chain - **both directions** of the flow:
+Stop the IDS, start Suricata on queue 0, then send the Modbus traffic of the PLC to that queue, in both directions:
 
 ```bash
+sudo systemctl stop suricata
+
 sudo suricata -c /etc/suricata/suricata-ips.yaml -q 0 \
      -S /etc/suricata/rules/ot-policy-ips.rules -l /var/log/suricata -D
 
-iptables -I FORWARD -p tcp -d 10.10.10.130 --dport 502 -j NFQUEUE --queue-num 0 --queue-bypass
-iptables -I FORWARD -p tcp -s 10.10.10.130 --sport 502 -j NFQUEUE --queue-num 0 --queue-bypass
+sudo iptables -I FORWARD -p tcp -d 10.10.10.130 --dport 502 -j NFQUEUE --queue-num 0 --queue-bypass
+sudo iptables -I FORWARD -p tcp -s 10.10.10.130 --sport 502 -j NFQUEUE --queue-num 0 --queue-bypass
 ```
+
+`-S` loads only this rule file, so the public ruleset is not active in IPS mode.
 
 ## Why the first IPS runs didn't block
 
-The first runs alerted but did not drop (`action: allowed`, `drop_reason.rules:0`). Two fixes were needed:
-- **`stream.inline: yes`** - the rules use `flow:established`, so they depend on the TCP stream engine.
-- **Queue both directions in iptables** - with only `--dport 502`, Suricata saw client->PLC but not the replies, never built the full TCP state, and couldn't drop (while still detecting). Adding `--sport 502` fixed it. 
-
-An inline IPS must see the **whole bidirectional flow**.
+The first runs raised alerts but dropped nothing (`action: allowed`, `drop_reason.rules: 0`). Only the requests went through the queue, so Suricata never saw the replies of the PLC. After I added the `--sport 502` rule, the drops started to work.
 
 ## Back to IDS
 
-Remove the two iptables rules and restart the normal service:
+Remove the two iptables rules, stop the IPS process and restart the service:
 
 ```bash
-iptables -D FORWARD -p tcp -d 10.10.10.130 --dport 502 -j NFQUEUE --queue-num 0 --queue-bypass
-iptables -D FORWARD -p tcp -s 10.10.10.130 --sport 502 -j NFQUEUE --queue-num 0 --queue-bypass
+sudo iptables -D FORWARD -p tcp -d 10.10.10.130 --dport 502 -j NFQUEUE --queue-num 0 --queue-bypass
+sudo iptables -D FORWARD -p tcp -s 10.10.10.130 --sport 502 -j NFQUEUE --queue-num 0 --queue-bypass
+sudo pkill -F /var/run/suricata.pid
 sudo systemctl start suricata
 ```
