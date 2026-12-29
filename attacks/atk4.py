@@ -19,7 +19,7 @@ def registra(attacco, descrizione, risposta):
 
 c = ModbusTcpClient(PLC, port=502, timeout=2)
 c.connect()
-# P4: reg 0 (level), coil 0 (pump), coil 4 (overflow) mai scrivibili da rete
+# P4 vieta le scritture su reg 0 (level), coil 0 (pump) e coil 4 (overflow)
 registra("A6", "FC6 registro 0 (level) = 300", c.write_register(0, 300))
 time.sleep(12)   # oltre la finestra di 10 s di P7, per isolare P4
 registra("A6", "FC5 coil 0 (pump) = 1", c.write_coil(0, True))
