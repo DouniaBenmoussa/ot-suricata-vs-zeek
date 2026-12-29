@@ -1,0 +1,5 @@
+2631e832b0af416528f463a1981ce3478fde1e856b1256aeb695731e232e38cd  /etc/suricata/rules/ot-policy.rules
+8226039384030c5b45568282f60d9b7d07959dea3797b12d48ac498001b98a5e  /etc/suricata/suricata.yaml
+ea12fc180ebc3403afebf78ec5c9a323ba53ce81394bc95703eaecf182e12e41  /opt/zeek/share/zeek/site/ot-policy.zeek
+d0f0dc23634b82aaa15ccc7e49543c45a7f56a71f729d2e4f0f2c0b0e56b08dd  /opt/zeek/share/zeek/site/local.zeek
+eeb6f645f496bc2762fe01175d073ce409e5645712c82ee5819ef6a84051ab06  /var/lib/suricata/rules/suricata.rules
