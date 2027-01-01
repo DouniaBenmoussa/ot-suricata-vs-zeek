@@ -104,7 +104,7 @@ This is the time from the malicious packet to the alert in the log, both on the 
 | A4: read 100 coils and 100 registers | P1, P6 | none (read only) |
 | A6: register 0, coils 0 and 4 | P1, P2, P4 | no change |
 
-During the tests the HMI kept reading and writing its normal setpoints (`hmi_during_ips.csv`).
+During the tests the HMI kept reading and writing its normal setpoints. From A2 to A4, Zeek saw a reply to every HMI request exept the A3 write, which Suricata blocked (`zeek_hmi_during_ips.csv`), and the HMI log shows no errors during A6 (`hmi_during_ips.csv`). Only three reads got no reply, shortly before the attacks. 
 
 ## Risk assessment
 
